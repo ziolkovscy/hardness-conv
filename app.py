@@ -179,9 +179,9 @@ div[data-testid="stNumberInput"] button {
     background-color: var(--ind-bg) !important;
     color: var(--ind-text) !important;
     font-weight: 400 !important;
-    font-size: 16px !important;        /* było 20px */
+    font-size: 16px !important;
     line-height: 1 !important;
-    padding: 2px 8px !important;       /* było 4px 10px */
+    padding: 2px 8px !important;
 }
 div[data-testid="stNumberInput"] button svg {
     fill: var(--ind-icon) !important;
@@ -199,7 +199,7 @@ div[data-testid="stNumberInput"] button:hover {
 /* --- BUTTON --- */
 div[data-testid="stButton"] button {
     border-radius: 0.5rem !important;
-    border: 1px solid #ffffff !important; /* ← var(--ind-btn-bg) */
+    border: 1px solid #ffffff !important;
     background-color: var(--ind-btn-bg) !important;
     color: var(--ind-btn-text) !important;
     font-weight: 600 !important;
@@ -230,22 +230,41 @@ div[data-testid="stNotification"] {
     border-radius: 0.5rem !important;
 }
 
-/* --- RESPONSYWNOŚĆ --- */
-@media (max-width: 960px) {
+/* --- RESPONSYWNOŚĆ: mobile < 600px --- */
+@media (max-width: 600px) {
     .block-container {
-        padding-left: calc((100vw - 480px) / 2) !important;
-        padding-right: calc((100vw - 480px) / 2) !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+        max-width: 100% !important;
     }
+    div[data-testid="stHorizontalBlock"],
     div[data-testid="stHorizontalBlock"]:first-of-type {
         flex-wrap: wrap !important;
+        gap: 0.5rem !important;
+        width: 100% !important;
     }
-    div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"] {
-        max-width: 480px !important;
-        min-width: 480px !important;
-        flex: 0 0 480px !important;
-        width: 480px !important;
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"],
+    div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:nth-child(1),
+    div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:nth-child(2) {
+        max-width: 100% !important;
+        min-width: 100% !important;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+    }
+    div[data-testid="stSelectbox"],
+    div[data-testid="stNumberInput"],
+    div[data-testid="stAlert"],
+    div[data-testid="stAlertContainer"],
+    div[data-testid="stNotification"] {
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    div[data-testid="stArrowVegaLiteChart"] {
+        max-width: 100% !important;
+        width: 100% !important;
     }
 }
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -332,7 +351,7 @@ def rysuj_wykres(df, src_label, dst_label, height=420, width=480,
         titleFontSize=12,
     )
 
-    st.altair_chart(chart, use_container_width=False)
+    st.altair_chart(chart, use_container_width=True)
 
 # --- INTERFEJS ---
 L = LAYOUT["labels"]
