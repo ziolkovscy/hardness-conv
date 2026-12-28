@@ -46,8 +46,36 @@ def get_available_types(profile_name):
     return sorted(PROFILES[profile_name]["type_ranges"].keys())
 
 def get_range(profile_name, typ):
-    """Zwraca (lo, hi) dla typu z type_ranges."""
-    return PROFILES[profile_name]["type_ranges"].get(typ)
+    """Zwraca (lo, hi) — pełny zakres (approx jeśli istnieje, inaczej core)."""
+    tr = PROFILES[profile_name]["type_ranges"].get(typ)
+    if not tr:
+        return None
+    return tr.get("approx", tr.get("core"))
+
+def get_core_range(profile_name, typ):
+    """Zwraca (lo, hi) — zakres core."""
+    tr = PROFILES[profile_name]["type_ranges"].get(typ)
+    if not tr:
+        return None
+    return tr.get("core")
+
+def get_range_status(profile_name, typ, value):
+    """
+    Zwraca status wartości:
+      "core"          — w core (dokładne)
+      "approx"        — w approx, poza core (przybliżone)
+      "out_of_range"  — poza approx (błąd)
+    """
+    tr = PROFILES[profile_name]["type_ranges"].get(typ)
+    if not tr:
+        return "core"
+    core = tr.get("core")
+    approx = tr.get("approx", core)
+    if core and core[0] <= value <= core[1]:
+        return "core"
+    if approx and approx[0] <= value <= approx[1]:
+        return "approx"
+    return "out_of_range"
 
 def convert(profile_name, value, src, dst, max_hops=2):
     if src == dst:
@@ -55,7 +83,7 @@ def convert(profile_name, value, src, dst, max_hops=2):
 
     profile = PROFILES[profile_name]
 
-    # walidacja zakresu źródła
+    # walidacja zakresu źródła — pełny zakres (approx)
     zr = get_range(profile_name, src)
     if zr and not (zr[0] <= value <= zr[1]):
         raise ValueError(
@@ -63,8 +91,14 @@ def convert(profile_name, value, src, dst, max_hops=2):
             f"(zakres: {zr[0]}–{zr[1]})"
         )
 
-    graph = _build_graph(profile)
     warnings = []
+    status_zakres = get_range_status(profile_name, src, value)
+    if status_zakres == "approx":
+        warnings.append(
+            f"Wartość {value} {src} jest w zakresie przybliżonym (poza core) — wynik może być niedokładny"
+        )
+
+    graph = _build_graph(profile)
     queue = deque([(src, value, [src], "forward")])
     visited = {src}
 
@@ -97,7 +131,7 @@ def convert(profile_name, value, src, dst, max_hops=2):
             if nxt == dst:
                 if len(new_path) > 2:
                     warnings.append(f"Ścieżka wieloetapowa {'→'.join(new_path)} — wynik przybliżony")
-                status_out = "dokładne" if (not backward and len(new_path) == 2) else "przybliżone"
+                status_out = "dokładne" if (not backward and len(new_path) == 2 and status_zakres == "core") else "przybliżone"
                 return {
                     "wynik": new_val,
                     "sciezka": new_path,
@@ -108,7 +142,6 @@ def convert(profile_name, value, src, dst, max_hops=2):
             visited.add(nxt)
             queue.append((nxt, new_val, new_path, new_tryb))
 
-    # lepszy komunikat
     graph_src = graph.get(src, [])
     if any(backward and status != "inwersja_zabroniona"
            for (_, _, backward, status, _) in graph_src):
