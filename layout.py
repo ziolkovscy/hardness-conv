@@ -9,7 +9,7 @@ LAYOUT = {
         "source": "Source scale",
         "value": "Value",
         "target": "Target scale",
-        "button": "Convert",
+        "button": "Update",
         "result": "Result",
         "left_header": "Data",
         "right_header": "Result",
