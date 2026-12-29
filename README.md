@@ -69,6 +69,75 @@ hardness-conv/
 └── README.md           # this file
 ```
 
+## How It Works
+
+### Intro
+1. **Data model (`profiles.py`)** — Material profiles define `type_ranges` (`core` / `approx`), `edges` (`src → dst` formulas, source ranges, and flags such as `ok` / `inversion_forbidden`), and `safe_inversions` (`(src, dst)` with target bounds).
+2. **Per-edge validation (`validate_edge`)** — Checks the edge-specific range rather than only the scale range (e.g., `HV 150 → HRB` is valid on `100–240`, whereas `HV 150 → HRC` fails on `238–940`).
+3. **Bounded BFS (`convert`)** — Prefers a direct `src → dst` edge, falls back to a 2-step path (`src → X → dst`), and marks multi-step paths or `safe_inversions` as `approximate` with a warning.
+4. **Numerical inversion (`_invert`)** — Uses bisection (`1e-6`) only on monotonic intervals; blocks `inversion_forbidden` cases (e.g., 3rd/4th-degree polynomials for `HR15N`, `HR15W`, `HLD`).
+5. **Range status (`get_range_status`)** — Maps values to `exact` (`core`), `approximate` + warning (`approx`), or an error (`out_of_range`).
+6. **Segmented plotting (`generate_curve`)** — Evaluates `convert()` across the source range, groups points by BFS `path` to avoid connecting unrelated branches, applies domain limits (e.g., `HV → HRB` on `100–240`, `HBS → HRA` split into two segments), and highlights the result in red on its segment.
+7. **Defaults (`DEFAULT_TARGET`)** — Sets a profile-specific default target scale (e.g., `NON-AUSTENITIC STEELS` → `HRC`).
+
+### 1. Data Model (`profiles.py`)
+
+Each material profile contains:
+
+- **`type_ranges`** — for each scale: `core` (exact formula range) and `approx` (extended, approximate range),
+- **`edges`** — `src → dst` edges with the formula, source range, and status (e.g., `ok` / `inversion_forbidden`, depending on whether the status is treated as an inversion rule flag),
+- **`safe_inversions`** — allowed inversions `(src, dst)` (abbreviated as `(from, to)` in the description) with the target range.
+
+### 2. Per-Edge Validation (`validate_edge`)
+
+Before conversion, the specific `src → dst` range is checked:
+
+- `HV 150 → HRB` — the `HV → HRB` edge covers `100–240` → **OK**,
+- `HV 150 → HRC` — the `HV → HRC` edge covers `238–940` → **error** (even though `HV 150` falls within the general `HV 100–940` range).
+
+### 3. BFS with Max 2 Steps (`convert`)
+
+- First, it looks for a direct `src → dst` edge,
+- If none exists — a 2-step path (`src → X → dst`),
+- A 2-step path (any intermediate path / longer than a direct one within the BFS limit) → status `approximate` + warning,
+- Inversion (`dst → src` from `safe_inversions`) → status `approximate`.
+
+### 4. Numerical Inversion (`_invert`)
+
+- Only for monotonic functions within the given range,
+- Bisection method with a tolerance of `1e-6`,
+- `inversion_forbidden` — for 3rd/4th-degree polynomials (`HR15N`, `HR15W`, `HLD`) — due to the lack of guaranteed monotonicity and the risk of ambiguity or inversion error.
+
+### 5. `core` / `approx` / `out_of_range` (`get_range_status`)
+
+- `core` — value within the exact formula range → status `exact`,
+- `approx` — value within the approximate range → status `approximate` + warning,
+- `out_of_range` — outside the range → error.
+
+### 6. Chart (`generate_curve`)
+
+- For each `x` in the source range — `convert()`,
+- Points grouped by the BFS path (`path`),
+- Segments — each path plotted separately (without connecting different branches/segments with a continuous line, eliminating artificial vertical jumps between paths),
+- For `HV → HRB` — only the `100–240` edge range (ascending segment — meaningful from an engineering standpoint),
+- For `HBS → HRA` — 2 segments (`HBS → HRB → HRA` and `HBS → HRC → HRA`),
+- Result point — marked in red, placed on its respective segment.
+
+### 7. `DEFAULT_TARGET`
+
+After selecting a profile — default target unit (e.g., `NON-AUSTENITIC STEELS` → `HRC`).
+
+### 8. Example
+- `HBS 300 → HRC` — `core` → `exact`
+- `HBS 500 → HRC` — `approx` → `approximate` + warning
+- `HV 150 → HRB` — `core` (edge 100–240) → `exact`
+- `HV 150 → HRC` — outside edge (238–940) → error
+
+## Screenshots
+
+![Result](docs/screenshot-result_1.png)
+![Result](docs/screenshot-result_2.png)
+![Result](docs/screenshot-result_3.png)
 ## Important note on standards
 
 The conversion calculations in this project are informed by public-facing references to **ASTM E140**, **SAE J417**, **GB/T 33362**, and **ISO 18265**. Official standard texts, normative methods, and full conversion tables are not reproduced in this repository and remain the intellectual property of their respective issuing organizations (including any applicable database or compilation rights).
