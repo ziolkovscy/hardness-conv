@@ -321,42 +321,66 @@ def osiagalne(profil, src):
     return visited
 
 @st.cache_data
-def generuj_krzywa(profil, src, dst, n):
-    zr = get_range(profil, src)
-    if not zr:
-        return None
-    lo, hi = zr
+def generuj_krzywa(profil, src, dst, n=100):
+    """
+    Zwraca listę segmentów — każdy segment to DataFrame z punktami
+    dla jednej ścieżki (ta sama ścieżka w sensie BFS — albo przynajmniej
+    ciągła w x).
+    """
+    zr_src = get_range(profil, src)
+    zr_dst = get_range(profil, dst)
+    if not zr_src or not zr_dst:
+        return []
+
+    lo, hi = zr_src
     punkty = []
     for i in range(n):
         x = lo + (hi - lo) * i / (n - 1)
         try:
             r = convert(profil, x, src, dst)
-            punkty.append({"x": round(x, 2), "y": round(r["wynik"], 2)})
+            y = r["wynik"]
+            if zr_dst[0] <= y <= zr_dst[1]:
+                punkty.append({"x": round(x, 2), "y": round(y, 2), "path": tuple(r["sciezka"])})
         except ValueError:
             pass
     if not punkty:
-        return None
-    return pd.DataFrame(punkty)
+        return []
 
-def rysuj_wykres(df, src_label, dst_label, height=420, width=480,
+    # podziel na segmenty wg path (albo wg przerwy w x)
+    segmenty = []
+    cur = [punkty[0]]
+    for p in punkty[1:]:
+        if p["path"] != cur[-1]["path"]:
+            segmenty.append(pd.DataFrame(cur))
+            cur = [p]
+        else:
+            cur.append(p)
+    segmenty.append(pd.DataFrame(cur))
+    return segmenty
+
+def rysuj_wykres(segmenty, src_label, dst_label, height=420, width=480,
                  punkt_x=None, punkt_y=None):
-    base = (
-        alt.Chart(df)
-        .mark_line(point=False)
-        .encode(
-            x=alt.X("x:Q", title=f"{src_label} (source)", axis=alt.Axis(format=".0f")),
-            y=alt.Y("y:Q", title=f"{dst_label} (target)", axis=alt.Axis(format=".0f")),
-            tooltip=[
-                alt.Tooltip("x:Q", title=src_label, format=".2f"),
-                alt.Tooltip("y:Q", title=dst_label, format=".2f"),
-            ],
+    if not segmenty:
+        return
+    warstwy = []
+    for seg in segmenty:
+        if len(seg) < 2:
+            continue
+        warstwy.append(
+            alt.Chart(seg)
+            .mark_line(point=False, color="#6b7280")
+            .encode(
+                x=alt.X("x:Q", title=f"{src_label} (source)", axis=alt.Axis(format=".0f")),
+                y=alt.Y("y:Q", title=f"{dst_label} (target)", axis=alt.Axis(format=".0f")),
+                tooltip=[
+                    alt.Tooltip("x:Q", title=src_label, format=".2f"),
+                    alt.Tooltip("y:Q", title=dst_label, format=".2f"),
+                ],
+            )
         )
-        .properties(width=width, height=height)
-    )
-
     if punkt_x is not None and punkt_y is not None:
         df_pt = pd.DataFrame([{"x": punkt_x, "y": punkt_y}])
-        pt = (
+        warstwy.append(
             alt.Chart(df_pt)
             .mark_circle(size=120, color="#e53935")
             .encode(
@@ -368,17 +392,14 @@ def rysuj_wykres(df, src_label, dst_label, height=420, width=480,
                 ],
             )
         )
-        chart = base + pt
-    else:
-        chart = base
-
-    chart = chart.configure_axis(
+    if not warstwy:
+        return
+    chart = alt.layer(*warstwy).properties(width=width, height=height).configure_axis(
         labelFont="Noto Sans",
         titleFont="Noto Sans",
         labelFontSize=11,
         titleFontSize=12,
     )
-
     st.altair_chart(chart, use_container_width=True)
 
 # --- INTERFEJS ---
@@ -511,18 +532,14 @@ with kol_prawa:
             for w in res["ostrzezenia"]:
                 st.warning(w)
             if LAYOUT.get("show_chart"):
-                df = generuj_krzywa(profil, src, dst, THEME["chart_points"])
-                if df is not None and len(df) > 1:
-                    rysuj_wykres(
-                        df, fmt(src), fmt(dst),
-                        punkt_x=wartosc,
-                        punkt_y=res["wynik"],
-                    )
+                segmenty = generuj_krzywa(profil, src, dst, THEME["chart_points"])
+            if segmenty:
+                rysuj_wykres(segmenty, fmt(src), fmt(dst), punkt_x=wartosc, punkt_y=res["wynik"])
         except ValueError as e:
             st.error(str(e))
     else:
         st.info(L["info"])
         if LAYOUT.get("show_chart") and dst:
-            df = generuj_krzywa(profil, src, dst, THEME["chart_points"])
-            if df is not None and len(df) > 1:
-                rysuj_wykres(df, fmt(src), fmt(dst))
+            segmenty = generuj_krzywa(profil, src, dst, THEME["chart_points"])
+        if segmenty:
+            rysuj_wykres(segmenty, fmt(src), fmt(dst))
