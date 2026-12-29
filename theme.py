@@ -38,8 +38,4 @@ THEME = {
     "max_width_page": "1400px",
     "max_width_left_col": "480px",
     "title": "Hardness Scale Converter",
-    "standard": {
-        "label": "ASTM E140-26",
-        "url": "https://store.astm.org/standards/e140",
-    },
 }

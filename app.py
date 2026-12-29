@@ -5,7 +5,7 @@ import altair as alt
 from profiles import PROFILES, DEFAULT_TARGET
 from converter import (
     convert, get_available_types, get_range, get_core_range,
-    get_range_status, _build_graph
+    get_range_status, waliduj_krawedz, _build_graph
 )
 from display_names import DISPLAY_NAMES
 from theme import THEME
@@ -14,7 +14,7 @@ from collections import deque
 
 st.set_page_config(page_title=THEME["title"], layout="wide")
 
-# --- FONTY ---
+# --- FONTS ---
 st.markdown("""
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,7 +66,7 @@ code, pre, .stCode, div[data-testid="stNumberInput"] input {
     font-family: 'Noto Sans Mono', monospace !important;
 }
 
-/* --- STRONA --- */
+/* --- PAGE --- */
 .block-container {
     max-width: 1040px !important;
     margin-left: auto !important;
@@ -75,7 +75,7 @@ code, pre, .stCode, div[data-testid="stNumberInput"] input {
     padding-right: 1rem !important;
 }
 
-/* --- GŁÓWNY UKŁAD: Data | Result (480 + 480) --- */
+/* --- MAIN LAYOUT: Data | Result (480 + 480) --- */
 div[data-testid="stHorizontalBlock"]:first-of-type {
     gap: 1.5rem !important;
     justify-content: center !important;
@@ -95,7 +95,7 @@ div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]
     flex: 0 0 480px !important;
 }
 
-/* --- ZAGNIEŻDŻONE KOLUMNY w Data: 50/50 --- */
+/* --- NESTED COLUMNS in Data: 50/50 --- */
 div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:nth-child(1) div[data-testid="stHorizontalBlock"] {
     display: flex !important;
     flex-wrap: nowrap !important;
@@ -221,7 +221,7 @@ div[data-testid="stButton"] button:focus-visible {
     outline: none !important;
 }
 
-/* --- ALERTY: 480 px --- */
+/* --- ALERTS: 480 px --- */
 div[data-testid="stAlert"],
 div[data-testid="stAlertContainer"],
 div[data-testid="stNotification"] {
@@ -233,7 +233,7 @@ div[data-testid="stNotification"] {
     border-radius: 0.5rem !important;
 }
 
-/* --- RESPONSYWNOŚĆ: mobile < 600px --- */
+/* --- RESPONSIVE: mobile < 600px --- */
 @media (max-width: 600px) {
     .block-container {
         padding-left: 0.5rem !important;
@@ -270,38 +270,12 @@ div[data-testid="stNotification"] {
 </style>
 """, unsafe_allow_html=True)
 
-# --- FUNKCJE ---
+# --- FUNCTIONS ---
 def fmt(t):
     return DISPLAY_NAMES.get(t, t)
 
 def pl_num(x, nd=2):
     return f"{x:.{nd}f}".replace(".", ",")
-
-def waliduj_krawedz(profil, src, dst, wartosc):
-    """
-    Walidacja per krawędź src → dst (jeśli istnieje).
-    Zwraca (lo, hi) albo None (jeśli brak krawędzi).
-    Rzuca ValueError, jeśli wartość poza zakresem krawędzi.
-    """
-    for (a, b, wzor, zakres, status) in PROFILES[profil]["edges"]:
-        if a == src and b == dst:
-            lo, hi = zakres
-            if not (lo <= wartosc <= hi):
-                raise ValueError(
-                    f"Value {wartosc} {fmt(src)} is outside the range for "
-                    f"{fmt(src)} → {fmt(dst)} (range: {lo}–{hi})"
-                )
-            return (lo, hi)
-    for (a, b, wzor, zakres, status) in PROFILES[profil]["edges"]:
-        if a == dst and b == src:
-            lo, hi = zakres
-            if not (lo <= wartosc <= hi):
-                raise ValueError(
-                    f"Value {wartosc} {fmt(src)} is outside the range for "
-                    f"{fmt(src)} → {fmt(dst)} (range: {lo}–{hi})"
-                )
-            return (lo, hi)
-    return None
 
 def osiagalne(profil, src):
     graph = _build_graph(PROFILES[profil])
@@ -322,17 +296,24 @@ def osiagalne(profil, src):
 
 @st.cache_data
 def generuj_krzywa(profil, src, dst, n=100):
-    """
-    Zwraca listę segmentów — każdy segment to DataFrame z punktami
-    dla jednej ścieżki (ta sama ścieżka w sensie BFS — albo przynajmniej
-    ciągła w x).
-    """
     zr_src = get_range(profil, src)
     zr_dst = get_range(profil, dst)
     if not zr_src or not zr_dst:
         return []
 
-    lo, hi = zr_src
+    # zakres krawędzi src → dst (jeśli istnieje) — tylko bezpośrednia
+    edge_range = None
+    for (a, b, wzor, zakres, status) in PROFILES[profil]["edges"]:
+        if a == src and b == dst:
+            edge_range = zakres
+            break
+
+    if edge_range:
+        lo, hi = edge_range
+    else:
+        # brak bezpośredniej krawędzi — użyj zakresu źródła (approx)
+        lo, hi = zr_src
+
     punkty = []
     for i in range(n):
         x = lo + (hi - lo) * i / (n - 1)
@@ -345,8 +326,6 @@ def generuj_krzywa(profil, src, dst, n=100):
             pass
     if not punkty:
         return []
-
-    # podziel na segmenty wg path (albo wg przerwy w x)
     segmenty = []
     cur = [punkty[0]]
     for p in punkty[1:]:
@@ -402,7 +381,7 @@ def rysuj_wykres(segmenty, src_label, dst_label, height=420, width=480,
     )
     st.altair_chart(chart, use_container_width=True)
 
-# --- INTERFEJS ---
+# --- INTERFACE ---
 L = LAYOUT["labels"]
 st.title(THEME["title"])
 
@@ -414,7 +393,7 @@ with kol_lewa:
     profil = st.selectbox(L["material"], list(PROFILES.keys()))
     typy = get_available_types(profil)
 
-    # --- Wiersz 1: Value source | Source scale ---
+    # --- Row 1: Value source | Source scale ---
     c_val_src, c_src = st.columns([1, 1], gap="small")
 
     with c_src:
@@ -439,7 +418,7 @@ with kol_lewa:
                 f"{L['value']} {fmt(src)}", value=250.0, step=1.0
             )
 
-    # --- Wiersz 2: Value target | Target scale ---
+    # --- Row 2: Value target | Target scale ---
     cele = sorted(t for t in osiagalne(profil, src) if t != src)
 
     c_val_dst, c_dst = st.columns([1, 1], gap="small")
@@ -533,13 +512,17 @@ with kol_prawa:
                 st.warning(w)
             if LAYOUT.get("show_chart"):
                 segmenty = generuj_krzywa(profil, src, dst, THEME["chart_points"])
-            if segmenty:
-                rysuj_wykres(segmenty, fmt(src), fmt(dst), punkt_x=wartosc, punkt_y=res["wynik"])
+                if segmenty:
+                    rysuj_wykres(
+                        segmenty, fmt(src), fmt(dst),
+                        punkt_x=wartosc,
+                        punkt_y=res["wynik"],
+                    )
         except ValueError as e:
             st.error(str(e))
     else:
         st.info(L["info"])
         if LAYOUT.get("show_chart") and dst:
             segmenty = generuj_krzywa(profil, src, dst, THEME["chart_points"])
-        if segmenty:
-            rysuj_wykres(segmenty, fmt(src), fmt(dst))
+            if segmenty:
+                rysuj_wykres(segmenty, fmt(src), fmt(dst))
