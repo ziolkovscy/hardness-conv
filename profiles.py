@@ -9,7 +9,7 @@ PROFILES = {
 # ============================================================
 # 1. NON-AUSTENITIC STEELS (scalony: HRC + HRB + Leeb D)
 # ============================================================
-"NON-AUSTENITIC STEELS": {
+"Non-Austenitic Steels": {
     "type_ranges": {
         "HV":       {"core": (100, 940), "approx": (100, 940)},
         "HBS":      {"core": (100, 634), "approx": (100, 634)},
@@ -78,7 +78,7 @@ PROFILES = {
 # ============================================================
 # 2. ANNEALED AUSTENITIC STAINLESS STEEL PLATE
 # ============================================================
-"ANNEALED AUSTENITIC STAINLESS STEEL PLATE": {
+"Annealed Austenitic Stainless Steel Plate": {
     "type_ranges": {
         "HBS": {"core": (110, 256), "approx": (110, 256)},
         "HRB": {"core": (60, 100), "approx": (60, 100)},
@@ -94,7 +94,7 @@ PROFILES = {
 # ============================================================
 # 3. AUSTENITIC STAINLESS STEEL SHEET
 # ============================================================
-"AUSTENITIC STAINLESS STEEL SHEET": {
+"Austenitic Stainless Steel Sheet": {
     "type_ranges": {
         "HRA":   {"core": (60.3, 74.4), "approx": (38.1, 74.4)},
         "HR15N": {"core": (69.8, 84.1), "approx": (69.8, 84.1)},
@@ -134,7 +134,7 @@ PROFILES = {
 # ============================================================
 # 4. WROUGHT ALUMINUM PRODUCTS (bez approx)
 # ============================================================
-"WROUGHT ALUMINUM PRODUCTS": {
+"Wrought Aluminum Products": {
     "type_ranges": {
         "HV_15":         {"core": (44, 189), "approx": (44, 189)},
         "HRB":           {"core": (28, 91), "approx": (28, 91)},
@@ -162,7 +162,7 @@ PROFILES = {
 # ============================================================
 # 5. COPPER, NOS. 102 TO 142 INCLUSIVE (warianty grubości — E1)
 # ============================================================
-"COPPER, NOS. 102 TO 142 INCLUSIVE": {
+"Copper, nos. 102 to 142 Inclusive": {
     "type_ranges": {
         "HV_0.1":            {"core": (51.3, 127), "approx": (51.3, 127)},
         "HK_1":              {"core": (40.2, 138.7), "approx": (40.2, 138.7)},
@@ -201,7 +201,7 @@ PROFILES = {
 # ============================================================
 # 6. CARTRIDGE BRASS
 # ============================================================
-"CARTRIDGE BRASS": {
+"Cartridge Brass": {
     "type_ranges": {
         "HRB":  {"core": (10, 93.5), "approx": (10, 93.5)},
         "HRF":  {"core": (40, 110), "approx": (40, 110)},
@@ -227,7 +227,7 @@ PROFILES = {
 # ============================================================
 # 7. NICKEL AND HIGH-NICKEL ALLOYS
 # ============================================================
-"NICKEL AND HIGH-NICKEL ALLOYS": {
+"Nickel and High-Nickel Alloys": {
     "type_ranges": {
         "HBS":      {"core": (77, 450), "approx": (77, 479)},
         "HRA":      {"core": (39, 75.5), "approx": (39, 75.5)},
@@ -274,7 +274,7 @@ PROFILES = {
 # ============================================================
 # 8. ALLOYED WHITE IRON
 # ============================================================
-"ALLOYED WHITE IRON": {
+"Alloyed White Iron": {
     "type_ranges": {
         "HBW":   {"core": (357, 621), "approx": (357, 903)},
         "HRC":   {"core": (35, 70), "approx": (35, 70)},
