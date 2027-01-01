@@ -162,7 +162,7 @@ PROFILES = {
 # ============================================================
 # 5. COPPER, NOS. 102 TO 142 INCLUSIVE (warianty grubości — E1)
 # ============================================================
-"Copper, nos. 102 to 142 Inclusive": {
+"Copper, Nos. 102 to 142 Inclusive": {
     "type_ranges": {
         "HV_0.1":            {"core": (51.3, 127), "approx": (51.3, 127)},
         "HK_1":              {"core": (40.2, 138.7), "approx": (40.2, 138.7)},
@@ -293,12 +293,12 @@ PROFILES = {
 }
 
 DEFAULT_TARGET = {
-    "NON-AUSTENITIC STEELS": "HRC",
-    "ANNEALED AUSTENITIC STAINLESS STEEL PLATE": "HRB",
-    "AUSTENITIC STAINLESS STEEL SHEET": "HRC",
-    "WROUGHT ALUMINUM PRODUCTS": "HBS_10_500_15",
-    "COPPER, NOS. 102 TO 142 INCLUSIVE": "HV_1",
-    "CARTRIDGE BRASS": "HV",
-    "NICKEL AND HIGH-NICKEL ALLOYS": "HV_1.5_10_30",
-    "ALLOYED WHITE IRON": "HV_50",
+    "Non-Austenitic Steels": "HRC",
+    "Annealed Austenitic Stainless Steel Plate": "HRB",
+    "Austenitic Stainless Steel Sheet": "HRC",
+    "Wrought Aluminum Products": "HBS_10_500_15",
+    "Copper, Nos. 102 to 142 Inclusive": "HV_1",
+    "Cartridge Brass": "HV",
+    "Nickel and High-Nickel Alloys": "HV_1.5_10_30",
+    "Alloyed White Iron": "HV_50",
 }

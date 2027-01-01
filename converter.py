@@ -1,6 +1,7 @@
 # converter.py
 import math
 from collections import deque
+from display_names import DISPLAY_NAMES
 from profiles import PROFILES
 
 def _eval_wzor(wzor, x):
@@ -155,7 +156,8 @@ def convert(profile_name, value, src, dst, max_hops=2):
             new_path = path + [nxt]
             if nxt == dst:
                 if len(new_path) > 2:
-                    warnings.append(f"Multi-step path {'→'.join(new_path)} — approximate result")
+                    path_labels = " → ".join(DISPLAY_NAMES.get(t, t) for t in new_path)
+                    warnings.append(f"Multi-step path {path_labels} \n approximate result")
                 status_out = "exact" if (not backward and len(new_path) == 2 and status_zakres == "core") else "approximate"
                 return {
                     "wynik": new_val,

@@ -18,10 +18,21 @@ from display_names import DISPLAY_NAMES
 from layout import LAYOUT
 from profiles import DEFAULT_TARGET, PROFILES
 from theme import THEME
+from datetime import date
 
-st.set_page_config(page_title=THEME["title"], layout="wide")
+# ============================================================
+# METADANE
+# ============================================================
+APP_VERSION = "1.5.2"
+SOURCE = "Hardness Scale Converter"
+DATA_VERIFIED = "2026-12-31"
+RENDERED_DATE = date.today().isoformat()
 
-# --- FONTS ---
+st.set_page_config(layout="wide", page_title="Hardness Scale Converter", page_icon="📈")
+
+# ============================================================
+# FONTS 
+# ============================================================
 st.markdown(
     """
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,7 +42,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- CSS ---
+# ============================================================
+# CSS 
+# ============================================================
 st.markdown(
     """
 <style>
@@ -249,13 +262,23 @@ div[data-testid="stNotification"] {
         width: 100% !important;
     }
 }
+/* --- FOOTER --- */
+.footer {
+    margin-top: -40px !important;
+    font-size: 10px;
+    line-height: 1.75;
+    opacity: 0.78;
+}
+
 </style>
 """,
     unsafe_allow_html=True,
 )
 
 
-# --- FUNCTIONS ---
+# ============================================================
+#  FUNCTIONS 
+# ============================================================
 def fmt(t: str) -> str:
     return DISPLAY_NAMES.get(t, t)
 
@@ -403,7 +426,9 @@ def rysuj_wykres(
     st.altair_chart(chart, width="stretch")
 
 
-# --- INTERFACE ---
+# ============================================================
+#  INTERFACE 
+# ============================================================
 L = LAYOUT["labels"]
 st.title(THEME["title"])
 
@@ -566,3 +591,16 @@ with kol_prawa:
             segmenty = generuj_krzywa(profil, src, dst, THEME["chart_points"])
             if segmenty:
                 rysuj_wykres(segmenty, fmt(src), fmt(dst))
+
+# ============================================================
+# STOPKA
+# ============================================================
+st.markdown("---")
+st.markdown(
+    f'<div class="footer">'
+    f'Version {APP_VERSION} · Data verified {DATA_VERIFIED} · Rendered {RENDERED_DATE}<br>'
+    f'Source: see README.md<br>'
+    f'Always verify against current applicable standards before use.'
+    f'</div>',
+    unsafe_allow_html=True,
+)
