@@ -1,63 +1,74 @@
+#hardness-conv
 # app.py
-import streamlit as st
-import pandas as pd
+from collections import deque
 import altair as alt
-from profiles import PROFILES, DEFAULT_TARGET
+import pandas as pd
+import streamlit as st
+
 from converter import (
-    convert, get_available_types, get_range, get_core_range,
-    get_range_status, waliduj_krawedz, _build_graph
+    _build_graph,
+    convert,
+    get_available_types,
+    get_core_range,
+    get_range,
+    get_range_status,
+    waliduj_krawedz,
 )
 from display_names import DISPLAY_NAMES
-from theme import THEME
 from layout import LAYOUT
-from collections import deque
+from profiles import DEFAULT_TARGET, PROFILES
+from theme import THEME
 
 st.set_page_config(page_title=THEME["title"], layout="wide")
 
 # --- FONTS ---
-st.markdown("""
+st.markdown(
+    """
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&family=Noto+Serif:wght@400;500&family=Noto+Sans+Mono:wght@400;500&family=Noto+Sans+Symbols:wght@400&display=swap" rel="stylesheet">
-""", unsafe_allow_html=True)
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&family=Noto+Serif:wght@400;500&family=Noto+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+""",
+    unsafe_allow_html=True,
+)
 
 # --- CSS ---
-st.markdown("""
+st.markdown(
+    """
 <style>
 :root {
     --ind-bg: #f5f5f5;
     --ind-bg-focus: #ffffff;
     --ind-border: #c0c0c0;
-    --ind-border-focus: #c0c0c0;
+    --ind-border-focus: #8a8a8a;
     --ind-text: #1a1a1a;
     --ind-icon: #1a1a1a;
     --ind-btn-bg: #1a1a1a;
     --ind-btn-text: #ffffff;
-    --ind-focus-ring: rgba(0,0,0,0);
+    --ind-focus-ring: rgba(0, 0, 0, 0.08);
 }
 @media (prefers-color-scheme: dark) {
     :root {
         --ind-bg: #2a2a2a;
         --ind-bg-focus: #333333;
         --ind-border: #555555;
-        --ind-border-focus: #555555;
+        --ind-border-focus: #777777;
         --ind-text: #e8e8e8;
         --ind-icon: #e8e8e8;
         --ind-btn-bg: #e8e8e8;
         --ind-btn-text: #1a1a1a;
-        --ind-focus-ring: rgba(0,0,0,0);
+        --ind-focus-ring: rgba(255, 255, 255, 0.08);
     }
 }
 html[data-theme="dark"] {
     --ind-bg: #2a2a2a;
     --ind-bg-focus: #333333;
     --ind-border: #555555;
-    --ind-border-focus: #555555;
+    --ind-border-focus: #777777;
     --ind-text: #e8e8e8;
     --ind-icon: #e8e8e8;
     --ind-btn-bg: #e8e8e8;
     --ind-btn-text: #1a1a1a;
-    --ind-focus-ring: rgba(0,0,0,0);
+    --ind-focus-ring: rgba(255, 255, 255, 0.08);
 }
 html, body, [class*="css"] {
     font-family: 'Noto Sans', sans-serif !important;
@@ -75,24 +86,19 @@ code, pre, .stCode, div[data-testid="stNumberInput"] input {
     padding-right: 1rem !important;
 }
 
-/* --- MAIN LAYOUT: Data | Result (480 + 480) --- */
+/* --- MAIN LAYOUT: Data | Result (responsive up to 480px per column) --- */
 div[data-testid="stHorizontalBlock"]:first-of-type {
     gap: 1.5rem !important;
     justify-content: center !important;
     margin-left: auto !important;
     margin-right: auto !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
 }
-div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:nth-child(1) {
+div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"] {
+    flex: 1 1 380px !important;
     max-width: 480px !important;
-    min-width: 480px !important;
-    flex: 0 0 480px !important;
+    min-width: 0 !important;
     overflow: visible !important;
-}
-div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:nth-child(2) {
-    max-width: 480px !important;
-    min-width: 480px !important;
-    flex: 0 0 480px !important;
 }
 
 /* --- NESTED COLUMNS in Data: 50/50 --- */
@@ -119,7 +125,6 @@ div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
     border-radius: 0.5rem !important;
     color: var(--ind-text) !important;
     box-shadow: none !important;
-    outline: none !important;
 }
 div[data-testid="stSelectbox"] div[data-baseweb="select"] span,
 div[data-testid="stSelectbox"] div[data-baseweb="select"] div,
@@ -127,13 +132,10 @@ div[data-testid="stSelectbox"] div[data-baseweb="select"] input {
     color: var(--ind-text) !important;
     background-color: transparent !important;
 }
-div[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus,
-div[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-within,
-div[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-visible {
-    border: 1px solid var(--ind-border-focus) !important;
+div[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-within {
+    border-color: var(--ind-border-focus) !important;
     background-color: var(--ind-bg-focus) !important;
     box-shadow: 0 0 0 2px var(--ind-focus-ring) !important;
-    outline: none !important;
 }
 div[data-testid="stSelectbox"] div[data-baseweb="select"] svg {
     fill: var(--ind-icon) !important;
@@ -149,15 +151,6 @@ div[data-testid="stNumberInput"] div[data-baseweb="base-input"] {
     border-color: var(--ind-border) !important;
     box-shadow: none !important;
 }
-div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus,
-div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
-div[data-testid="stNumberInput"] div[data-baseweb="base-input"]:focus,
-div[data-testid="stNumberInput"] div[data-baseweb="base-input"]:focus-within {
-    border: 1px solid var(--ind-border-focus) !important;
-    background-color: var(--ind-bg-focus) !important;
-    box-shadow: 0 0 0 2px var(--ind-focus-ring) !important;
-    outline: none !important;
-}
 div[data-testid="stNumberInput"] input {
     border: 1px solid var(--ind-border) !important;
     border-radius: 0.5rem !important;
@@ -167,11 +160,10 @@ div[data-testid="stNumberInput"] input {
     font-size: 15px !important;
     padding: 8px 12px !important;
     box-shadow: none !important;
-    outline: none !important;
 }
-div[data-testid="stNumberInput"] input:focus,
+div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
 div[data-testid="stNumberInput"] input:focus-visible {
-    border: 1px solid var(--ind-border-focus) !important;
+    border-color: var(--ind-border-focus) !important;
     background-color: var(--ind-bg-focus) !important;
     box-shadow: 0 0 0 2px var(--ind-focus-ring) !important;
     outline: none !important;
@@ -189,10 +181,8 @@ div[data-testid="stNumberInput"] button {
 div[data-testid="stNumberInput"] button svg {
     fill: var(--ind-icon) !important;
     color: var(--ind-icon) !important;
-    stroke: var(--ind-icon) !important;
     width: 14px !important;
     height: 14px !important;
-    stroke-width: 0.0 !important;
 }
 div[data-testid="stNumberInput"] button:hover {
     background-color: var(--ind-bg-focus) !important;
@@ -202,7 +192,7 @@ div[data-testid="stNumberInput"] button:hover {
 /* --- BUTTON --- */
 div[data-testid="stButton"] button {
     border-radius: 0.5rem !important;
-    border: 1px solid #ffffff !important;
+    border: 1px solid var(--ind-border) !important;
     background-color: var(--ind-btn-bg) !important;
     color: var(--ind-btn-text) !important;
     font-weight: 600 !important;
@@ -212,21 +202,19 @@ div[data-testid="stButton"] button {
     padding: 8px 20px !important;
 }
 div[data-testid="stButton"] button:hover {
-    opacity: 0.85 !important;
+    opacity: 0.88 !important;
 }
-div[data-testid="stButton"] button:focus,
 div[data-testid="stButton"] button:focus-visible {
-    border: 1px solid var(--ind-border-focus) !important;
     box-shadow: 0 0 0 2px var(--ind-focus-ring) !important;
     outline: none !important;
 }
 
-/* --- ALERTS: 480 px --- */
+/* --- ALERTS --- */
 div[data-testid="stAlert"],
 div[data-testid="stAlertContainer"],
 div[data-testid="stNotification"] {
     max-width: 480px !important;
-    width: 480px !important;
+    width: 100% !important;
     margin-left: 0 !important;
     margin-right: auto !important;
     box-sizing: border-box !important;
@@ -246,11 +234,8 @@ div[data-testid="stNotification"] {
         gap: 0.5rem !important;
         width: 100% !important;
     }
-    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"],
-    div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:nth-child(1),
-    div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:nth-child(2) {
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
         max-width: 100% !important;
-        min-width: 100% !important;
         flex: 1 1 100% !important;
         width: 100% !important;
     }
@@ -258,26 +243,28 @@ div[data-testid="stNotification"] {
     div[data-testid="stNumberInput"],
     div[data-testid="stAlert"],
     div[data-testid="stAlertContainer"],
-    div[data-testid="stNotification"] {
-        max-width: 100% !important;
-        width: 100% !important;
-    }
+    div[data-testid="stNotification"],
     div[data-testid="stArrowVegaLiteChart"] {
         max-width: 100% !important;
         width: 100% !important;
     }
 }
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
+
 
 # --- FUNCTIONS ---
-def fmt(t):
+def fmt(t: str) -> str:
     return DISPLAY_NAMES.get(t, t)
 
-def pl_num(x, nd=2):
+
+def pl_num(x: float, nd: int = 2) -> str:
     return f"{x:.{nd}f}".replace(".", ",")
 
-def osiagalne(profil, src):
+
+def osiagalne(profil: str, src: str) -> set[str]:
     graph = _build_graph(PROFILES[profil])
     visited = {src}
     queue = deque([(src, 0)])
@@ -285,7 +272,7 @@ def osiagalne(profil, src):
         node, depth = queue.popleft()
         if depth >= 2:
             continue
-        for (nxt, fn, backward, status, zakres) in graph.get(node, []):
+        for nxt, _fn, backward, status, _zakres in graph.get(node, []):
             if nxt in visited:
                 continue
             if backward and status == "inwersja_zabroniona":
@@ -294,25 +281,33 @@ def osiagalne(profil, src):
             queue.append((nxt, depth + 1))
     return visited
 
+
+def przelicz_bezpiecznie(profil: str, wartosc: float, src: str, dst: str) -> tuple[dict | None, str | None]:
+    try:
+        waliduj_krawedz(profil, src, dst, wartosc)
+        return convert(profil, wartosc, src, dst), None
+    except ValueError as exc:
+        return None, str(exc)
+
+
 @st.cache_data
-def generuj_krzywa(profil, src, dst, n=100):
+def generuj_krzywa(profil: str, src: str, dst: str, n: int = 100) -> list[dict]:
+    if n < 2:
+        return []
     zr_src = get_range(profil, src)
     zr_dst = get_range(profil, dst)
     if not zr_src or not zr_dst:
         return []
 
-    # zakres krawędzi src → dst (jeśli istnieje) — tylko bezpośrednia
     edge_range = None
-    for (a, b, wzor, zakres, status) in PROFILES[profil]["edges"]:
+    for a, b, _wzor, zakres, _status in PROFILES[profil]["edges"]:
         if a == src and b == dst:
             edge_range = zakres
             break
 
-    if edge_range:
-        lo, hi = edge_range
-    else:
-        # brak bezpośredniej krawędzi — użyj zakresu źródła (approx)
-        lo, hi = zr_src
+    lo, hi = edge_range if edge_range else zr_src
+    if lo == hi:
+        return []
 
     punkty = []
     for i in range(n):
@@ -321,32 +316,51 @@ def generuj_krzywa(profil, src, dst, n=100):
             r = convert(profil, x, src, dst)
             y = r["wynik"]
             if zr_dst[0] <= y <= zr_dst[1]:
-                punkty.append({"x": round(x, 2), "y": round(y, 2), "path": tuple(r["sciezka"])})
+                punkty.append(
+                    {
+                        "x": round(x, 2),
+                        "y": round(y, 2),
+                        "path": tuple(r["sciezka"]),
+                    }
+                )
         except ValueError:
             pass
+
     if not punkty:
         return []
+
     segmenty = []
     cur = [punkty[0]]
     for p in punkty[1:]:
         if p["path"] != cur[-1]["path"]:
-            segmenty.append(pd.DataFrame(cur))
+            segmenty.append({"seg_id": len(segmenty), "points": cur})
             cur = [p]
         else:
             cur.append(p)
-    segmenty.append(pd.DataFrame(cur))
+    segmenty.append({"seg_id": len(segmenty), "points": cur})
     return segmenty
 
-def rysuj_wykres(segmenty, src_label, dst_label, height=420, width=480,
-                 punkt_x=None, punkt_y=None):
+
+def rysuj_wykres(
+    segmenty: list[dict],
+    src_label: str,
+    dst_label: str,
+    height: int = 420,
+    width: int = 480,
+    punkt_x: float | None = None,
+    punkt_y: float | None = None,
+) -> None:
     if not segmenty:
         return
+
     warstwy = []
     for seg in segmenty:
-        if len(seg) < 2:
+        pts = seg["points"]
+        if len(pts) < 2:
             continue
+        df_seg = pd.DataFrame(pts)
         warstwy.append(
-            alt.Chart(seg)
+            alt.Chart(df_seg)
             .mark_line(point=False, color="#6b7280")
             .encode(
                 x=alt.X("x:Q", title=f"{src_label} (source)", axis=alt.Axis(format=".0f")),
@@ -357,6 +371,7 @@ def rysuj_wykres(segmenty, src_label, dst_label, height=420, width=480,
                 ],
             )
         )
+
     if punkt_x is not None and punkt_y is not None:
         df_pt = pd.DataFrame([{"x": punkt_x, "y": punkt_y}])
         warstwy.append(
@@ -371,15 +386,22 @@ def rysuj_wykres(segmenty, src_label, dst_label, height=420, width=480,
                 ],
             )
         )
+
     if not warstwy:
         return
-    chart = alt.layer(*warstwy).properties(width=width, height=height).configure_axis(
-        labelFont="Noto Sans",
-        titleFont="Noto Sans",
-        labelFontSize=11,
-        titleFontSize=12,
+
+    chart = (
+        alt.layer(*warstwy)
+        .properties(width=width, height=height)
+        .configure_axis(
+            labelFont="Noto Sans",
+            titleFont="Noto Sans",
+            labelFontSize=11,
+            titleFontSize=12,
+        )
     )
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
+
 
 # --- INTERFACE ---
 L = LAYOUT["labels"]
@@ -402,11 +424,16 @@ with kol_lewa:
     with c_val_src:
         zr_core = get_core_range(profil, src)
         zr_full = get_range(profil, src)
+        input_key = f"val_{profil}_{src}"
         if zr_full:
+            default_val = float((zr_full[0] + zr_full[1]) / 2)
             wartosc = st.number_input(
                 f"{L['value']} {fmt(src)}",
-                min_value=float(zr_full[0]), max_value=float(zr_full[1]),
-                value=float((zr_full[0] + zr_full[1]) / 2), step=1.0
+                min_value=float(zr_full[0]),
+                max_value=float(zr_full[1]),
+                value=default_val,
+                step=1.0,
+                key=input_key,
             )
             status_zakres = get_range_status(profil, src, wartosc)
             if status_zakres == "approx":
@@ -415,7 +442,10 @@ with kol_lewa:
                 st.caption(L["range_caption"].format(src=fmt(src), lo=zr_core[0], hi=zr_core[1]))
         else:
             wartosc = st.number_input(
-                f"{L['value']} {fmt(src)}", value=250.0, step=1.0
+                f"{L['value']} {fmt(src)}",
+                value=250.0,
+                step=1.0,
+                key=input_key,
             )
 
     # --- Row 2: Value target | Target scale ---
@@ -432,15 +462,12 @@ with kol_lewa:
             idx_dst = cele.index(default_dst) if default_dst in cele else 0
             dst = st.selectbox(L["target"], cele, index=idx_dst, format_func=fmt)
 
+    preview_res, preview_err = (None, None)
+    if dst:
+        preview_res, preview_err = przelicz_bezpiecznie(profil, wartosc, src, dst)
+
     with c_val_dst:
-        _val_txt = ""
-        if dst:
-            try:
-                waliduj_krawedz(profil, src, dst, wartosc)
-                _res = convert(profil, wartosc, src, dst)
-                _val_txt = pl_num(_res["wynik"])
-            except ValueError:
-                _val_txt = ""
+        _val_txt = pl_num(preview_res["wynik"]) if preview_res else ""
 
         st.markdown(
             f"""
@@ -452,12 +479,6 @@ with kol_lewa:
             margin-bottom: 4px;">
     {L['value']} {fmt(dst) if dst else ''}
 </div>
-""",
-            unsafe_allow_html=True
-        )
-
-        st.markdown(
-            f"""
 <div style="font-family: 'Noto Sans Mono', monospace;
             font-size: 15px; font-weight: 400;
             color: var(--ind-text);
@@ -473,18 +494,37 @@ with kol_lewa:
     {_val_txt}
 </div>
 """,
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
-    przelicz_btn = st.button(L["button"], use_container_width=True)
+    przelicz_btn = st.button(L["button"], width="stretch")
+    if przelicz_btn and dst:
+        st.session_state["last_conversion"] = {
+            "profil": profil,
+            "src": src,
+            "dst": dst,
+            "wartosc": wartosc,
+            "res": preview_res,
+            "err": preview_err,
+        }
 
 with kol_prawa:
     st.subheader(L["right_header"])
 
-    if przelicz_btn and dst:
-        try:
-            waliduj_krawedz(profil, src, dst, wartosc)
-            res = convert(profil, wartosc, src, dst)
+    saved = st.session_state.get("last_conversion")
+    active_match = (
+        saved is not None
+        and saved.get("profil") == profil
+        and saved.get("src") == src
+        and saved.get("dst") == dst
+        and saved.get("wartosc") == wartosc
+    )
+
+    if active_match and dst:
+        if saved.get("err"):
+            st.error(saved["err"])
+        elif saved.get("res"):
+            res = saved["res"]
             st.markdown(
                 f"""
 <div style="display: flex; align-items: baseline; gap: 20px;
@@ -501,25 +541,25 @@ with kol_prawa:
     </div>
 </div>
 """,
-                unsafe_allow_html=True
+                unsafe_allow_html=True,
             )
             if LAYOUT.get("show_path"):
                 sciezka = " → ".join(fmt(t) for t in res["sciezka"])
                 st.write(f"**Path:** {sciezka}")
             if LAYOUT.get("show_status"):
                 st.write(f"**Status:** `{res['status']}`")
-            for w in res["ostrzezenia"]:
+            for w in res.get("ostrzezenia", []):
                 st.warning(w)
             if LAYOUT.get("show_chart"):
                 segmenty = generuj_krzywa(profil, src, dst, THEME["chart_points"])
                 if segmenty:
                     rysuj_wykres(
-                        segmenty, fmt(src), fmt(dst),
+                        segmenty,
+                        fmt(src),
+                        fmt(dst),
                         punkt_x=wartosc,
                         punkt_y=res["wynik"],
                     )
-        except ValueError as e:
-            st.error(str(e))
     else:
         st.info(L["info"])
         if LAYOUT.get("show_chart") and dst:
